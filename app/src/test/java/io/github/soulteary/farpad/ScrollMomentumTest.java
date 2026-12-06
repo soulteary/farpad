@@ -22,6 +22,20 @@ public final class ScrollMomentumTest {
         interruption();
     }
 
+    @Test public void unevenFramesFollowReferenceGlideUntilItStops() {
+        ScrollMomentum momentum = swipe(2f, 1f);
+        check(momentum.release(125, LIFT), "fast swipe should launch");
+        // Per-frame pixel distances captured from v0.7.5 at 125% inertia.
+        int[] elapsed = {8, 16, 32, 64, 128, 256, 400, 550};
+        float[] expected = {15.542737f, 14.664236f, 26.888783f, 45.240944f,
+                64.25206f, 65.66849f, 27.736498f, 9.957198f};
+        for (int i = 0; i < elapsed.length; i++) {
+            org.junit.Assert.assertEquals("frame at " + elapsed[i] + " ms", expected[i],
+                    momentum.step(LIFT + elapsed[i]), 0.0001f);
+        }
+        check(!momentum.isRunning(), "glide ends at the last frame");
+    }
+
     private static ScrollMomentum swipe(float density, float speedDpMs) {
         ScrollMomentum m = new ScrollMomentum();
         m.begin(density, 0);

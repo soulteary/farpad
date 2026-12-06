@@ -26,6 +26,8 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 36, manifest = Config.NONE)
 public final class TouchpadViewTest {
     private final List<Float> motion = new ArrayList<>();
+    private final List<Float> scrollMotion = new ArrayList<>();
+    private final List<String> dragEvents = new ArrayList<>();
     private TouchpadView pad;
     private int clicks, drags, cancelledDrags, scrolls, completedScrolls, interruptedScrolls;
     private boolean scrolling;
@@ -41,10 +43,13 @@ public final class TouchpadViewTest {
             public void move(float dx, float dy) { motion.add(dx); }
             public void click() { clicks++; }
             public boolean beginDrag() { drags++; return true; }
-            public void dragBy(float dx, float dy) { }
-            public void endDrag(boolean cancelled) { if (cancelled) cancelledDrags++; }
+            public void dragBy(float dx, float dy) { dragEvents.add("move " + dx + " " + dy); }
+            public void endDrag(boolean cancelled) {
+                dragEvents.add("end " + cancelled);
+                if (cancelled) cancelledDrags++;
+            }
             public boolean beginScroll(boolean reportFailure) { scrolls++; scrolling = true; return true; }
-            public void scrollBy(float dy) { }
+            public void scrollBy(float dy) { scrollMotion.add(dy); }
             public void endScroll() { completedScrolls++; scrolling = false; }
             public void interruptScroll() {
                 if (scrolling) interruptedScrolls++;
@@ -97,6 +102,10 @@ public final class TouchpadViewTest {
     }
 
     private void fingers(int action, int index, int count, long time, int flags) {
+        fingers(action, index, count, time, flags, 100);
+    }
+
+    private void fingers(int action, int index, int count, long time, int flags, float y) {
         MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
         MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
         for (int i = 0; i < count; i++) {
@@ -105,7 +114,7 @@ public final class TouchpadViewTest {
             properties[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
             coords[i] = new MotionEvent.PointerCoords();
             coords[i].x = 100 + i * 20;
-            coords[i].y = 100;
+            coords[i].y = y;
             coords[i].pressure = coords[i].size = 1;
         }
         send(MotionEvent.obtain(10, time, action | (index << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
@@ -153,6 +162,55 @@ public final class TouchpadViewTest {
         assertEquals(1, drags);
         single(MotionEvent.ACTION_CANCEL, 800, 100);
         assertEquals(1, cancelledDrags);
+        assertEquals(0, clicks);
+    }
+
+    @Test @Config(qualifiers = "mdpi")
+    public void acceleratedPointerIncludesBatchedMovementAndFinalLift() {
+        pad.setPointerTuning(125, 130);
+        single(MotionEvent.ACTION_DOWN, 10, 100);
+        MotionEvent move = MotionEvent.obtain(10, 18, MotionEvent.ACTION_MOVE, 129, 100, 0);
+        move.addBatch(26, 137, 100, 1, 1, 0);
+        send(move);
+        single(MotionEvent.ACTION_MOVE, 34, 145);
+        single(MotionEvent.ACTION_MOVE, 42, 141);
+        single(MotionEvent.ACTION_UP, 50, 136);
+        // Per-sample x deltas captured from the v0.7.5 Java curve at mdpi.
+        float[] expected = {22.4083f, 7.4410915f, 9.296527f, -3.0500002f, -3.8635f};
+        assertEquals(expected.length, motion.size());
+        for (int i = 0; i < expected.length; i++) {
+            assertEquals("pointer sample " + i, expected[i], motion.get(i), 0.00001f);
+        }
+        assertEquals(0, clicks);
+    }
+
+    @Test public void dragSendsFinalLiftDeltaBeforeReleasing() {
+        pad.setPointerAccelerationEnabled(false);
+        single(MotionEvent.ACTION_DOWN, 10, 100);
+        shadowOf(Looper.getMainLooper()).idleFor(ViewConfiguration.getLongPressTimeout() + 1, TimeUnit.MILLISECONDS);
+        single(MotionEvent.ACTION_MOVE, 800, 120);
+        assertEquals(Arrays.asList("move 20.0 0.0"), dragEvents);
+        single(MotionEvent.ACTION_UP, 808, 126);
+        assertEquals(Arrays.asList("move 20.0 0.0", "move 6.0 0.0", "end false"), dragEvents);
+        assertEquals(0, clicks);
+    }
+
+    @Test @Config(qualifiers = "mdpi")
+    public void reversedScrollTracksEachCentroidThroughPointerLift() {
+        pad.setScrollTuning(150, false);
+        pad.setScrollInertia(0);
+        fingers(MotionEvent.ACTION_DOWN, 0, 1, 10, 0, 100);
+        fingers(MotionEvent.ACTION_POINTER_DOWN, 1, 2, 18, 0, 100);
+        fingers(MotionEvent.ACTION_MOVE, 0, 2, 26, 0, 102);
+        assertTrue(scrollMotion.isEmpty());
+        fingers(MotionEvent.ACTION_MOVE, 0, 2, 34, 0, 120);
+        assertEquals(Arrays.asList(-30f), scrollMotion);
+        fingers(MotionEvent.ACTION_MOVE, 0, 2, 42, 0, 126);
+        assertEquals(Arrays.asList(-30f, -9f), scrollMotion);
+        fingers(MotionEvent.ACTION_POINTER_UP, 1, 2, 50, 0, 131);
+        assertEquals(Arrays.asList(-30f, -9f, -7.5f), scrollMotion);
+        single(MotionEvent.ACTION_UP, 58, 100);
+        assertEquals(1, completedScrolls);
         assertEquals(0, clicks);
     }
 }
