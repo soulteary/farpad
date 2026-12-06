@@ -49,37 +49,35 @@ internal object DesktopRecoveryWindows {
     fun observe(context: Context, event: AccessibilityEvent?) {
         if (!DesktopRecovery.current.waiting() || event == null) return
         val id = event.windowId
-        when (event.eventType) {
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
-                if (event.windowChanges and AccessibilityEvent.WINDOWS_CHANGE_REMOVED != 0) homeWindows.remove(id)
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            if (event.windowChanges and AccessibilityEvent.WINDOWS_CHANGE_REMOVED != 0) homeWindows.remove(id)
+            return
+        }
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        val className = event.className?.toString() ?: return
+        readHomes(context)
+        if (homes[pkg]?.contains(className) == true) {
+            if (id >= 0) {
+                homeWindows.put(id, pkg)
+                Log.i("FarPad", "Reconnect observed HOME activity on window $id")
             }
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                val pkg = event.packageName?.toString() ?: return
-                val className = event.className?.toString() ?: return
-                readHomes(context)
-                if (homes[pkg]?.contains(className) == true) {
-                    if (id >= 0) {
-                        homeWindows.put(id, pkg)
-                        Log.i("FarPad", "Reconnect observed HOME activity on window $id")
-                    }
-                    return
-                }
-                if (className.startsWith("android.widget.") || className.startsWith("android.view.")) {
-                    if (pkg != homeWindows[id]) homeWindows.remove(id)
-                    return
-                }
-                homeWindows.remove(id)
-                if (Build.VERSION.SDK_INT >= 33 && event.displayId > Display.DEFAULT_DISPLAY) {
-                    try {
-                        context.packageManager.getActivityInfo(ComponentName(pkg, className), 0)
-                        occupiedDisplays.put(event.displayId, true)
-                        Log.i("FarPad", "Reconnect observed non-HOME activity on display ${event.displayId}")
-                    } catch (ignored: PackageManager.NameNotFoundException) {
-                        // An event can describe a view or system decoration instead of an activity.
-                    } catch (ignored: SecurityException) {
-                        // The package manager cannot verify this activity.
-                    }
-                }
+            return
+        }
+        if (className.startsWith("android.widget.") || className.startsWith("android.view.")) {
+            if (pkg != homeWindows[id]) homeWindows.remove(id)
+            return
+        }
+        homeWindows.remove(id)
+        if (Build.VERSION.SDK_INT >= 33 && event.displayId > Display.DEFAULT_DISPLAY) {
+            try {
+                context.packageManager.getActivityInfo(ComponentName(pkg, className), 0)
+                occupiedDisplays.put(event.displayId, true)
+                Log.i("FarPad", "Reconnect observed non-HOME activity on display ${event.displayId}")
+            } catch (ignored: PackageManager.NameNotFoundException) {
+                // An event can describe a view or system decoration instead of an activity.
+            } catch (ignored: SecurityException) {
+                // The package manager cannot verify this activity.
             }
         }
     }

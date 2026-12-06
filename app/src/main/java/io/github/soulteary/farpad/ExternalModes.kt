@@ -5,6 +5,7 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
+import java.util.regex.Pattern
 import kotlin.math.abs
 
 /** Preferences are per display name. Mode IDs belong only to the current connection. */
@@ -81,12 +82,12 @@ internal object ExternalModes {
         companion object {
             val FLUID = Choice(0, 0, 0f)
             val SYSTEM = Choice(0, 0, 0f)
-            private val whitespace = Regex("\\s+")
+            private val whitespace = Pattern.compile("\\s+")
 
             fun read(line: String?): Choice {
                 if (line == "system") return SYSTEM
                 if (line == null || line == "fluid") return FLUID
-                val parts = line.split(whitespace)
+                val parts = whitespace.split(line)
                 if (parts.size != 3) return FLUID
                 val width = parts[0].toIntOrNull() ?: return FLUID
                 val height = parts[1].toIntOrNull() ?: return FLUID
