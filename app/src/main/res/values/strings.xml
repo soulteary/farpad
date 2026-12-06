@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">FarPad</string>
+    <string name="service_name">FarPad Input</string>
+    <string name="service_description">Use your phone to control the selected external display. The trackpad taps and scrolls on that display. The keyboard reads and edits the selected text field.</string>
 </resources>

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">遥指</string>
+    <string name="service_name">遥指输入</string>
+    <string name="service_description">用手机控制选中的外接显示器。触控板可在外屏上点击和滚动，键盘可读写外屏上选中的文本框。</string>
 </resources>
