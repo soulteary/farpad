@@ -1,0 +1,22 @@
+# Android Studio and Gradle
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Local packages and signing keys
+*.apk
+*.aab
+*.apks
+*.jks
+*.keystore
+keystore.properties
+
+# macOS and Python
+.DS_Store
+__pycache__/
+*.pyc

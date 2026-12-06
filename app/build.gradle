@@ -1,0 +1,30 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "io.github.soulteary.farpad"
+    compileSdk 35
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        applicationId "io.github.soulteary.farpad"
+        minSdk 30
+        targetSdk 34
+        versionCode 12
+        versionName "0.7.5"
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.16.1"
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty "robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2"
+}
