@@ -55,6 +55,8 @@ After an unexpected disconnect, the launcher waits up to 20 seconds for the same
 
 ## Development
 
+The Android app is written in Kotlin. Its Java regression tests replay touch events and check pointer movement, dragging and scroll momentum against values recorded from v0.7.5.
+
 Run `./gradlew :app:lintDebug :app:testDebugUnitTest` for Android checks. On macOS, run `python3 macos/tests/transports.py` to test the launcher with simulated ADB connections. For compatible Android systems, the optional shell tool can save a preferred output mode for one physical display. [Display mode tool](tools/apply-external-mode.sh)
 
 ### Try two displays in the Android Emulator

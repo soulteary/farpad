@@ -55,6 +55,8 @@ adb devices
 
 ## 开发与测试
 
+Android 应用使用 Kotlin 开发。Java 回归测试重放触摸事件，以 v0.7.5 记录的数值核对指针位移、拖动和滚动惯性。
+
 运行 `./gradlew :app:lintDebug :app:testDebugUnitTest` 执行 Android 静态检查和单元测试。在 macOS 上运行 `python3 macos/tests/transports.py`，可用模拟的 ADB 连接验证启动器。对于支持按外屏保存偏好的 Android 系统，仓库还提供可选脚本，为指定物理显示器保存首选输出模式。[外屏模式工具](tools/apply-external-mode.sh)
 
 ### 在 Android 模拟器中试用双屏
