@@ -1,6 +1,5 @@
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
 }
 
 android {
@@ -16,8 +15,8 @@ android {
         applicationId "io.github.soulteary.farpad"
         minSdk 30
         targetSdk 34
-        versionCode 13
-        versionName "0.7.6"
+        versionCode 14
+        versionName "0.7.7"
     }
 }
 
@@ -29,7 +28,7 @@ kotlin {
 
 dependencies {
     testImplementation "junit:junit:4.13.2"
-    testImplementation "org.robolectric:robolectric:4.16.1"
+    testImplementation "org.robolectric:robolectric:4.18.1"
 }
 
 tasks.withType(Test).configureEach {
